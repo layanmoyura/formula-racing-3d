@@ -42,7 +42,7 @@ Experience the full 3D simulation running live at 60/120 FPS directly in your br
 ## 📸 Visual Showcase
 
 ### 1-Minute Monaco Grand Prix Gameplay Video
-*60-second in-engine gameplay capture at **Circuit de Monaco** (`1280×720`, 25 FPS) showcasing the 5-red-light Grand Prix start, wheel-to-wheel AI racing up Beau Rivage, camera cycling across Chase / T-Cam / Cockpit / Nose Cam past Monte Carlo's copper-domed Casino Square, and a 294 km/h 7th-gear sprint through the Louis II Tunnel with titanium skid sparks.*
+*60-second in-engine gameplay capture at **Circuit de Monaco** (`1280×720`, 25 FPS) showcasing the 5-red-light Grand Prix start, wheel-to-wheel AI racing up Beau Rivage, camera cycling across Chase / T-Cam / Cockpit / Nose Cam past Monte Carlo's copper-domed Casino Square, and a 275+ km/h sprint through the Louis II Tunnel with titanium skid sparks, grounded per-wheel contact shadows, and high-speed radial wheel blur.*
 
 - **1-Min Monaco Gameplay Demo (MP4)**: [public/videos/formula_racing_3d_demo.mp4](public/videos/formula_racing_3d_demo.mp4)
 - **1-Min Monaco Raw Capture (VP9 WebM)**: [public/videos/raw_gameplay.webm](public/videos/raw_gameplay.webm)
@@ -77,7 +77,7 @@ Experience the full 3D simulation running live at 60/120 FPS directly in your br
 ---
 
 ### In-Race Action (Monaco GP — Low Chase Camera)
-*Wheel-to-wheel Grand Prix battle on the streets of Monte Carlo at 183 km/h in 4th gear, featuring sculpted ground-effect bodywork, W-beam Armco barriers, alpha-tested catch fencing, glowing FIA rain lights, 15-LED shift tachometer, live timing tower, and vector minimap.*
+*Wheel-to-wheel Grand Prix battle on the streets of Monte Carlo at 231 km/h in 5th gear with DRS active, featuring bounds-locked tire-to-road contact, per-wheel ambient occlusion shadows, high-speed radial wheel blur, W-beam Armco barriers, alpha-tested catch fencing, glowing FIA rain lights, 15-LED shift tachometer, live timing tower, and vector minimap.*
 
 <p align="center">
   <img src="public/screenshots/gameplay_chase.png" alt="Monaco GP Wheel-to-Wheel Chase Camera" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
@@ -85,8 +85,8 @@ Experience the full 3D simulation running live at 60/120 FPS directly in your br
 
 ---
 
-### Monaco Louis II Tunnel (294 km/h High-Speed Run)
-*Blasting through Monaco's curved concrete tunnel under warm ceiling sodium lights at 294 km/h in 7th gear with floor titanium skid sparks flying toward the bright Port Hercule daylight exit.*
+### Monaco Louis II Tunnel (275 km/h High-Speed Run)
+*Blasting through Monaco's curved concrete tunnel under warm ceiling sodium lights at 275 km/h in 6th gear with floor titanium skid sparks flying over crisp anisotropic tarmac.*
 
 <p align="center">
   <img src="public/screenshots/monaco_tunnel.png" alt="Monaco Louis II Tunnel High Speed" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
@@ -131,7 +131,7 @@ Experience the full 3D simulation running live at 60/120 FPS directly in your br
 ---
 
 ### Broadcast T-Cam (Monaco Roll-Hoop Onboard)
-*Signature Formula broadcast T-Cam mounted atop the airbox roll-hoop climbing Beau Rivage, framing the sculpted nosecone, 8 carbon suspension wishbones, multi-element front wing, and compound sidewall tires.*
+*Signature Formula broadcast T-Cam mounted atop the airbox roll-hoop at 255 km/h in 6th gear climbing Beau Rivage, framing the sculpted nosecone, 8 carbon suspension wishbones, multi-element front wing, and radially blurred compound tires planted flush on the asphalt.*
 
 <p align="center">
   <img src="public/screenshots/tcam_view.png" alt="Broadcast T-Cam Onboard View" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
@@ -157,17 +157,17 @@ Experience the full 3D simulation running live at 60/120 FPS directly in your br
 
 ---
 
-### Cockpit & Halo Perspective (Monaco Casino Square)
-*Driver-eye point of view braking past Monte Carlo's copper-domed Casino Square, looking out over the sculpted monocoque, carbon suspension arms, and compound-striped front tires.*
+### Cockpit & Halo Perspective (Monaco)
+*Driver-eye point of view at 201 km/h in 5th gear looking past the curved titanium Halo, carbon suspension arms, and front tires.*
 
 <p align="center">
-  <img src="public/screenshots/cockpit_view.png" alt="Cockpit & Halo View at Monaco Casino Square" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
+  <img src="public/screenshots/cockpit_view.png" alt="Cockpit & Halo View at Monaco" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
 </p>
 
 ---
 
-### Track-Level Nose Cam (Monaco)
-*Ultra-low bumper camera angle delivering a high-speed rush along Monaco's tight street barriers and catch fencing.*
+### Track-Level Nose Cam (Monaco Casino Approach)
+*Ultra-low bumper camera angle delivering crisp anisotropic asphalt grain approaching Monte Carlo's copper-domed Casino hall and tight street barriers.*
 
 <p align="center">
   <img src="public/screenshots/nose_cam.png" alt="Nose Camera View at Monaco" width="100%" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6);"/>
@@ -257,10 +257,11 @@ Six accurately modeled championship circuits with true 3D elevation gradients an
 ### 🌟 Broadcast-Grade Graphics Pipeline, Weather & Shaders
 - **Physical Sky Dome & 5 Weather Presets**: Custom GLSL Rayleigh/Mie atmospheric scattering dome paired with selectable **Clear Daylight**, **Golden Hour**, **Overcast**, **Wet Track (SSR)**, and **Night Floodlit** presets.
 - **Screen-Space Reflections (SSR) & Temporal AA (TAA)**: `SSRRenderingPipeline` and `TAARenderingPipeline` on `ULTRA` / wet desktop tiers for crisp reflections across wet tarmac puddles and automotive clearcoats.
-- **Image-Based Lighting (IBL) & Cascaded Shadows (CSM 2048)**: Prefiltered `.env` environment reflections plus 3–4 cascade `CascadedShadowGenerator` contact-hardening shadows and soft floor contact AO beneath every car.
-- **Multi-Layer PBR Tarmac & Instanced Trackside World**: Sobel height-field asphalt normal maps, roughness-mapped rubbered racing grooves, single-occurrence banked start/finish grid, W-beam Armco barriers, alpha-tested catch fencing, and `ThinInstance` trackside grandstands, pit garages, floodlights, and circuit landmarks.
-- **Sculpted Ground-Effect Vehicle & Live Cockpit**: `ExtrudeShapeCustom` tapered monocoque & undercut sidepods, 2×2 twill carbon weave, 8 suspension wishbones, iridescent titanium exhaust, glowing carbon-ceramic brakes, 4-wheel suspension travel, and live steering wheel LCD telemetry.
-- **Dynamic VFX & Calibrated HDR Post-Processing**: ACES photographic tonemapping, threshold-calibrated bloom, SSAO2, velocity-based motion blur, 4-wheel lockup smoke, ring-buffer tire skidmarks, wet rooster-tail rain spray, and titanium sparks.
+- **Image-Based Lighting (IBL) & Cascaded Shadows (CSM 2048)**: Prefiltered `.env` environment reflections plus 3–4 cascade `CascadedShadowGenerator` contact-hardening shadows, undertray AO, and per-wheel soft radial contact shadows beneath every tire.
+- **Exact Tire-to-Road Contact & Motion Realism**: Bounds-locked wheel grounding (`wheelRadius + 2mm` epsilon), 2-axle road slope and banking normal alignment, separated chassis suspension dive/roll, speed-locked wheel rotation ($\Delta\theta = v \cdot \Delta t / r$), high-frequency micro-suspension jitter, bottom-anchored tire squish, and high-speed radial motion-blur wheel crossfades above `20 m/s`.
+- **Multi-Layer PBR Tarmac & Instanced Trackside World**: Maximum hardware anisotropic filtering across Sobel height-field asphalt normal maps, albedo aggregate grain, and roughness-mapped rubbered grooves, single-occurrence banked start/finish grid, W-beam Armco barriers, alpha-tested catch fencing, and `ThinInstance` trackside grandstands, pit garages, floodlights, and circuit landmarks.
+- **Sculpted Ground-Effect Vehicle & Live Cockpit**: `ExtrudeShapeCustom` tapered monocoque & undercut sidepods, 2×2 twill carbon weave, 8 suspension wishbones, iridescent titanium exhaust, glowing carbon-ceramic brakes, and live steering wheel LCD telemetry.
+- **Dynamic VFX & Calibrated HDR Post-Processing**: ACES photographic tonemapping, threshold-calibrated bloom, SSAO2, velocity-based motion blur, contact-patch lockup smoke, banked-road ring-buffer tire skidmarks, wet rooster-tail rain spray, and titanium sparks.
 
 ---
 

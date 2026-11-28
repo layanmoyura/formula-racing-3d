@@ -18,16 +18,19 @@ export class TireSmokeSystem {
   constructor(scene: Scene, wheelMeshes: AbstractMesh[], density = 1.0) {
     this.density = Math.max(0.3, Math.min(1.5, density));
 
-    this.smokeTex = new DynamicTexture("smokeTex", { width: 64, height: 64 }, scene);
+    this.smokeTex = new DynamicTexture("smokeTex", { width: 128, height: 128 }, scene, false);
+    this.smokeTex.hasAlpha = true;
     const ctx = this.smokeTex.getContext() as CanvasRenderingContext2D;
     if (ctx) {
-      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grad.addColorStop(0.0, "rgba(225, 228, 232, 0.34)");
-      grad.addColorStop(0.35, "rgba(205, 210, 216, 0.16)");
-      grad.addColorStop(0.7, "rgba(180, 185, 192, 0.04)");
-      grad.addColorStop(1.0, "rgba(160, 165, 172, 0.0)");
+      ctx.clearRect(0, 0, 128, 128);
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0.0, "rgba(255, 255, 255, 0.42)");
+      grad.addColorStop(0.30, "rgba(245, 248, 252, 0.24)");
+      grad.addColorStop(0.62, "rgba(230, 234, 240, 0.08)");
+      grad.addColorStop(0.85, "rgba(215, 220, 226, 0.015)");
+      grad.addColorStop(1.0, "rgba(200, 205, 212, 0.0)");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillRect(0, 0, 128, 128);
       this.smokeTex.update();
     }
 
@@ -37,18 +40,19 @@ export class TireSmokeSystem {
         : new ParticleSystem(`smoke_${wheel.name}`, Math.round(200 * this.density), scene);
 
       ps.particleTexture = this.smokeTex;
+      ps.blendMode = ParticleSystem.BLENDMODE_STANDARD;
       ps.emitter = wheel;
-      ps.minLifeTime = 0.32;
-      ps.maxLifeTime = 0.78;
-      ps.minSize = 0.22;
-      ps.maxSize = 0.72;
+      ps.minLifeTime = 0.28;
+      ps.maxLifeTime = 0.58;
+      ps.minSize = 0.18;
+      ps.maxSize = 0.48;
       ps.emitRate = 0;
-      ps.gravity = new Vector3(0, 0.45, 0);
-      ps.color1 = new Color4(0.86, 0.87, 0.89, 0.34);
-      ps.color2 = new Color4(0.74, 0.76, 0.80, 0.16);
-      ps.colorDead = new Color4(0.60, 0.62, 0.64, 0.0);
-      ps.minEmitPower = 0.35;
-      ps.maxEmitPower = 1.15;
+      ps.gravity = new Vector3(0, 0.35, 0);
+      ps.color1 = new Color4(0.86, 0.87, 0.89, 0.26);
+      ps.color2 = new Color4(0.76, 0.78, 0.82, 0.12);
+      ps.colorDead = new Color4(0.65, 0.67, 0.70, 0.0);
+      ps.minEmitPower = 0.25;
+      ps.maxEmitPower = 0.75;
 
       ps.start();
       this.systems.push(ps);
@@ -66,31 +70,21 @@ export class TireSmokeSystem {
     const safeSpeed = Number.isFinite(speedMs) ? speedMs : 0;
 
     if (this.systems.length === 4) {
-      const absSteer = Math.abs(steerAngle);
-      const isHardCorner = absSteer > 0.14 && safeSpeed > 24;
-      const isHardBrake = isBraking && safeSpeed > 20;
-
-      // Front wheels: smoke on braking lockup or subtle scrub during hard high-speed turn-in
+      // Front wheels: smoke on genuine braking lockup (inside wheel smokes most)
       let flRate = 0;
       let frRate = 0;
       if (isLockup && safeSpeed > 10) {
-        const lockRate = Math.round(48 * this.density);
+        const lockRate = Math.round(42 * this.density);
         flRate = steerAngle <= 0.08 ? lockRate : Math.round(lockRate * 0.25);
         frRate = steerAngle >= -0.08 ? lockRate : Math.round(lockRate * 0.25);
-      } else if (isHardCorner) {
-        const cornerRate = Math.round(Math.min(18, (absSteer - 0.14) * 55) * this.density);
-        flRate = steerAngle < 0 ? cornerRate : Math.round(cornerRate * 0.35);
-        frRate = steerAngle > 0 ? cornerRate : Math.round(cornerRate * 0.35);
       }
 
-      // Rear wheels: subtle haze during cornering/hard braking, denser smoke on slip/lockup
+      // Rear wheels: smoke only on strong lateral slip / drift or lockup
       let rearRate = 0;
-      if (safeSlip > 0.18 && safeSpeed > 8) {
-        rearRate = Math.min(65, Math.floor((safeSlip - 0.10) * 140 * this.density));
+      if (safeSlip > 0.28 && safeSpeed > 10) {
+        rearRate = Math.min(55, Math.floor((safeSlip - 0.16) * 130 * this.density));
       } else if (isLockup && safeSpeed > 14) {
-        rearRate = Math.round(18 * this.density);
-      } else if (isHardCorner || isHardBrake) {
-        rearRate = Math.round(14 * this.density);
+        rearRate = Math.round(16 * this.density);
       }
 
       this.systems[0].emitRate = flRate;

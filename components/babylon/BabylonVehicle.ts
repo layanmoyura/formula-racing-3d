@@ -613,21 +613,19 @@ export class BabylonVehicle {
       sidewallRing.position.x = sideSign * (wheelWidth * 0.48);
       sidewallRing.material = mats.sidewallMat;
 
-      // Radial Motion-Blur Sidewall & Spoke Overlay Discs (kills wagon-wheel strobing >25 m/s)
-      for (const faceSign of [-1, 1]) {
-        const blurDisc = MeshBuilder.CreateDisc(
-          `${wheelName}_blur_${faceSign}`,
-          { radius: wheelRadius * 0.95, tessellation: 32, sideOrientation: Mesh.DOUBLESIDE },
-          scene
-        );
-        blurDisc.parent = spinNode;
-        blurDisc.rotation.y = Math.PI / 2;
-        blurDisc.position.x = faceSign * (wheelWidth * 0.5 + 0.004);
-        blurDisc.material = mats.blurredWheelMat;
-        blurDisc.isPickable = false;
-        blurDisc.isVisible = false;
-        this.blurDiscs.push(blurDisc);
-      }
+      // Radial Motion-Blur Sidewall & Spoke Overlay Disc on outer face (kills wagon-wheel strobing >25 m/s)
+      const blurDisc = MeshBuilder.CreateDisc(
+        `${wheelName}_blur_outer`,
+        { radius: wheelRadius * 0.94, tessellation: 32, sideOrientation: Mesh.DOUBLESIDE },
+        scene
+      );
+      blurDisc.parent = spinNode;
+      blurDisc.rotation.y = Math.PI / 2;
+      blurDisc.position.x = sideSign * (wheelWidth * 0.5 + 0.004);
+      blurDisc.material = mats.blurredWheelMat;
+      blurDisc.isPickable = false;
+      blurDisc.isVisible = false;
+      this.blurDiscs.push(blurDisc);
 
       // Ventilated Carbon Brake Disc (spins with hub)
       const disc = MeshBuilder.CreateCylinder(
@@ -640,14 +638,14 @@ export class BabylonVehicle {
       disc.material = this.brakeDiscMat;
       this.brakeDiscs.push(disc);
 
-      // Anodized Brake Caliper (fixed to non-spinning wheelGroup)
+      // Anodized Brake Caliper (tucked inside inner wheel barrel on non-spinning wheelGroup)
       const caliper = MeshBuilder.CreateBox(
         `${wheelName}_caliper`,
-        { width: 0.16, height: 0.12, depth: 0.16 },
+        { width: 0.07, height: 0.11, depth: 0.14 },
         scene
       );
       caliper.parent = wheelGroup;
-      caliper.position.set(-sideSign * 0.12, 0.04, -0.14);
+      caliper.position.set(-sideSign * 0.08, 0.03, -0.13);
       caliper.material = mats.caliperMat;
 
       return {

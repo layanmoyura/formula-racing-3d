@@ -416,6 +416,7 @@ export default function BabylonRacingGame({
       // Camera
       const camera = new TargetCamera("mainCam", new Vector3(0, 5, -10), scene);
       camera.fov = 1.1;
+      camera.minZ = 0.12;
 
       // GlowLayer for brake discs, rain light, and night floodlights / gantry LEDs
       glowLayer = new GlowLayer("brakeGlow", scene, {
