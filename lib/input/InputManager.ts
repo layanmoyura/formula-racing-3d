@@ -349,10 +349,10 @@ export class InputManager {
       // Tilt/Gyro analog steering
       this.smoothedSteer = Math.max(-1.0, Math.min(1.0, this.gyroSteer * sens));
     } else {
-      // Keyboard + Touch Left/Right buttons: crisp attack and fast spring centering
+      // Keyboard + Touch Left/Right buttons: progressive attack for micro-corrections & crisp centering
       const combinedDigitalSteer = Math.max(-1.0, Math.min(1.0, keySteer + (this.controlScheme === "buttons" ? this.touchSteer : 0)));
-      const steerSpeed = (Math.abs(combinedDigitalSteer) > 0 ? 24 : 36) * sens;
-      this.smoothedSteer += (combinedDigitalSteer - this.smoothedSteer) * Math.min(1.0, safeDt * steerSpeed);
+      const steerRate = (Math.abs(combinedDigitalSteer) > 0 ? 11 : 18) * sens;
+      this.smoothedSteer += (combinedDigitalSteer - this.smoothedSteer) * (1 - Math.exp(-steerRate * safeDt));
     }
 
     if (Math.abs(this.smoothedSteer) < 0.0001) this.smoothedSteer = 0;

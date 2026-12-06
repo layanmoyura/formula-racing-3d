@@ -263,12 +263,16 @@ export class VehiclePhysics {
     }
 
     // 2. Speed-Sensitive Steering Dynamics
-    // Fast response at low-medium speed, progressive downforce damping at high speed
+    // Fast, agile response at low-medium speed; progressive quadratic damping at high speed
     const sensFactor = Math.max(0.5, Math.min(1.6, Number.isFinite(this.steeringSensitivity) ? this.steeringSensitivity : 1.0));
-    const maxSteer = (0.56 * (0.8 + 0.2 * sensFactor)) / (1.0 + Math.abs(this.speed) * 0.024);
+    const absSpeed = Math.abs(this.speed);
+    const speedSteerAttenuation = 1.0 + absSpeed * 0.022 + (absSpeed * absSpeed) * 0.0012;
+    const maxSteer = (0.56 * (0.8 + 0.2 * sensFactor)) / speedSteerAttenuation;
     const steerTarget = steerInput * maxSteer;
-    const steerSpeed = (Math.abs(steerTarget) < Math.abs(this.steerAngle) ? 26 : 22) * sensFactor;
-    this.steerAngle = lerp(this.steerAngle, steerTarget, safeDt * steerSpeed);
+    const isReturning = Math.abs(steerTarget) < Math.abs(this.steerAngle);
+    const highSpeedSteerDamp = 1.0 / (1.0 + absSpeed * 0.015);
+    const steerRate = (isReturning ? 20 : 16 * highSpeedSteerDamp) * sensFactor;
+    this.steerAngle = lerp(this.steerAngle, steerTarget, 1 - Math.exp(-steerRate * safeDt));
 
     // 3. DRS evaluation
     if (this.drsLockedTimer > 0) {
@@ -383,37 +387,48 @@ export class VehiclePhysics {
     this.speed = clamp(this.speed, -15, 101); // Top speed ~364 km/h
     this.gForceLong = safeDt > 0.0001 ? (this.speed - prevSpeed) / (safeDt * this.g) : 0;
 
-    // 8. Lateral Dynamics & Handling (Bicycle model with dynamic lateral slip)
-    const turnRate = (this.speed / this.wheelbase) * Math.sin(this.steerAngle);
+    // 8. Lateral Dynamics & Handling (Grip-limited bicycle model with damped lateral slip)
+    const rawTurnRate = (this.speed / this.wheelbase) * Math.sin(this.steerAngle);
+    let actualTurnRate = rawTurnRate;
     if (Math.abs(this.speed) > 1.2) {
-      this.heading += turnRate * safeDt;
-      // Centripetal acceleration
-      const idealLatAccel = this.speed * turnRate;
+      const idealLatAccel = this.speed * rawTurnRate;
       const maxLatG = (2.2 + (downforce / (this.mass * this.g)) * 1.5) * frictionMu;
       const maxLatAccel = maxLatG * this.g;
+      const maxGripTurnRate = maxLatAccel / Math.max(1.2, Math.abs(this.speed));
 
-      // If centripetal demand exceeds tire grip limit, slip sideways
+      // Limit yaw rate to tire grip envelope with mild progressive slip (prevents high-speed snap)
       if (Math.abs(idealLatAccel) > maxLatAccel) {
+        const sign = Math.sign(rawTurnRate);
+        const excessTurn = Math.abs(rawTurnRate) - maxGripTurnRate;
+        actualTurnRate = sign * Math.min(maxGripTurnRate * 1.15, maxGripTurnRate + excessTurn * 0.12);
+
         const excessAccel = (Math.abs(idealLatAccel) - maxLatAccel) * Math.sign(idealLatAccel);
-        this.lateralVelocity += excessAccel * safeDt * 0.65;
+        this.lateralVelocity += excessAccel * safeDt * 0.28;
       }
-      // Progressive grip damping on lateral slide
-      this.lateralVelocity = lerp(this.lateralVelocity, 0, safeDt * (8.5 * frictionMu));
+
+      this.heading += actualTurnRate * safeDt;
+
+      // Exponential grip damping on lateral slide + slip-angle clamp
+      const latDamp = 1 - Math.exp(-10.5 * frictionMu * safeDt);
+      this.lateralVelocity = lerp(this.lateralVelocity, 0, latDamp);
+      const maxLatVel = Math.abs(this.speed) * 0.28;
+      this.lateralVelocity = clamp(this.lateralVelocity, -maxLatVel, maxLatVel);
     } else {
       // High-authority low speed / stationary turnaround
       this.lateralVelocity = 0;
+      actualTurnRate = 0;
       if (throttle > 0.01 || brake > 0.01 || Math.abs(steerInput) > 0.05) {
         const steerDir = this.speed < -0.1 ? -1 : 1;
         this.heading += steerInput * 3.4 * safeDt * steerDir;
       }
     }
 
-    this.gForceLat = ((this.speed * Math.sin(this.steerAngle) * 3.8) + (this.lateralVelocity * 2.5)) / this.g;
+    this.gForceLat = ((this.speed * actualTurnRate) + (this.lateralVelocity * 2.0)) / this.g;
 
     // Tire slip intensity for audio, sparks, smoke and telemetry
     const slipRatio = Math.abs(this.lateralVelocity) / (Math.abs(this.speed) + 2.0);
     const steerSlip = Math.abs(this.steerAngle) * (Math.abs(this.speed) / 45);
-    this.tireSlip = clamp(this.isLockup ? 1.0 : (slipRatio * 1.6 + steerSlip * 0.4), 0, 1);
+    this.tireSlip = clamp(this.isLockup ? 1.0 : (slipRatio * 1.6 + steerSlip * 0.35), 0, 1);
 
     // Forward and Right unit vectors
     this.forward.set(Math.sin(this.heading), 0, Math.cos(this.heading)).normalize();
