@@ -3,7 +3,7 @@
 // barrier clamping, fault attribution, and Race Control time penalties.
 
 import { Vector3 } from "@babylonjs/core";
-import { Track } from "@/data/tracks";
+import { Track, DEFAULT_TRACK_WIDTH } from "@/data/tracks";
 import { Spline3D } from "@/lib/math/Spline3D";
 import { VehiclePhysics } from "@/lib/physics/VehiclePhysics";
 import { AISimulator, AICarState } from "@/lib/ai/AIDriver";
@@ -201,7 +201,7 @@ export class CollisionSystem {
     }
 
     const trackLen = spline.totalLength > 0 ? spline.totalLength : 4000;
-    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : 6.8;
+    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : DEFAULT_TRACK_WIDTH;
     const barrierMargin = safeTrackW * 0.5 + 0.95 + 3.0 - 0.95; // Armco inner limit
 
     // 1. Player ↔ AI Collision Detection & Resolution

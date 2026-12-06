@@ -239,7 +239,7 @@ export function createBabylonTrack(
     nCtx.putImageData(imgData, 0, 0);
     asphaltNormalTexture.update();
     asphaltNormalTexture.uScale = 320;
-    asphaltNormalTexture.vScale = 6;
+    asphaltNormalTexture.vScale = Math.max(6, Math.round(track.width * 0.8));
   }
   asphaltNormalTexture.wrapU = Texture.WRAP_ADDRESSMODE;
   asphaltNormalTexture.wrapV = Texture.WRAP_ADDRESSMODE;

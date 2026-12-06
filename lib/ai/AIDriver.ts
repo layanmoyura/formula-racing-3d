@@ -3,7 +3,7 @@
 // Built natively for Babylon.js with zero Three.js dependencies and zero per-frame allocations.
 
 import { Vector3 } from "@babylonjs/core";
-import { Track } from "@/data/tracks";
+import { Track, DEFAULT_TRACK_WIDTH } from "@/data/tracks";
 import { Spline3D, RoadSurfaceSample } from "@/lib/math/Spline3D";
 
 function clamp(val: number, min: number, max: number): number {
@@ -101,9 +101,11 @@ export class AISimulator {
       const tangent = spline.getTangentAt(tStart);
       const heading = Math.atan2(tangent.x, tangent.z);
 
-      // Stagger left and right on grid boxes
+      // Stagger left and right on grid boxes (matching startGridDecal lateral centers)
       const isLeft = gridSlot % 2 === 1;
-      const lateral = isLeft ? -1.8 : 1.8;
+      const safeW = Number.isFinite(track.width) && track.width > 0 ? track.width : DEFAULT_TRACK_WIDTH;
+      const boxLat = Math.max(1.8, (safeW * 0.5 - 0.25) * 0.41);
+      const lateral = isLeft ? -boxLat : boxLat;
 
       const side = Vector3.Cross(tangent, this._up).normalize();
       const pos = startPt.clone().addInPlace(side.scale(lateral));
@@ -196,7 +198,7 @@ export class AISimulator {
     if (!raceStarted) return;
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.04) : 0.016;
     const trackLen = spline.totalLength > 0 ? spline.totalLength : 4000;
-    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : 6.8;
+    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : DEFAULT_TRACK_WIDTH;
     const maxLat = Math.max(1.8, safeTrackW * 0.5 - 0.65); // Allow up to kerb edge for clean overtakes
     const hasPlayer = !!playerPosition && Number.isFinite(playerPosition.x) && Number.isFinite(playerT);
     const safePlayerSpeed = Number.isFinite(playerSpeed) ? playerSpeed : 0;

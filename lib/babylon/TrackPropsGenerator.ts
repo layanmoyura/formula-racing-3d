@@ -124,7 +124,7 @@ export function createTracksideProps(
   const gTan = spline.getTangentAt(gantryU);
   const gSide = Vector3.Cross(gTan, up).normalize();
   const gYaw = Math.atan2(gTan.x, gTan.z);
-  const gantryWidth = track.width + 6.2;
+  const gantryWidth = Math.max(track.width + 6.2, barrierOffset * 2 + 1.0);
 
   const gantryGroup = new TransformNode("startGantryGroup", scene);
   gantryGroup.parent = root;

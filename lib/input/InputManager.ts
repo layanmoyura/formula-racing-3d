@@ -31,6 +31,7 @@ export class InputManager {
   public onToggleCamera?: () => void;
   public onTogglePause?: () => void;
   public onToggleMute?: () => void;
+  public onResetToTrack?: () => void;
 
   public triggerHaptic(durationMs: number = 120, weakMagnitude: number = 0.5, strongMagnitude: number = 0.5): void {
     if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return;
@@ -66,6 +67,8 @@ export class InputManager {
       this.onTogglePause?.();
     } else if (e.key.toLowerCase() === "m" && !e.repeat) {
       this.onToggleMute?.();
+    } else if (e.key.toLowerCase() === "r" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      this.onResetToTrack?.();
     }
   };
 

@@ -41,6 +41,8 @@ interface RacingHUDProps {
   onToggleFullscreen?: () => void;
   collisionAlert?: CollisionAlert | null;
   impactFlashSeq?: number;
+  onResetToTrack?: () => void;
+  canReset?: boolean;
 }
 
 export function RacingHUD({
@@ -63,7 +65,9 @@ export function RacingHUD({
   isFullscreen = false,
   onToggleFullscreen,
   collisionAlert = null,
-  impactFlashSeq = 0
+  impactFlashSeq = 0,
+  onResetToTrack,
+  canReset = true
 }: RacingHUDProps) {
   const [visibleCommentary, setVisibleCommentary] = React.useState<CommentaryState["latestMessage"] | null>(null);
   const [showImpactFlash, setShowImpactFlash] = React.useState(false);
@@ -388,6 +392,20 @@ export function RacingHUD({
               title="Toggle Fullscreen Landscape"
             >
               {isFullscreen ? "EXIT FS" : "FULL"}
+            </button>
+          )}
+          {onResetToTrack && (
+            <button
+              type="button"
+              className="action-btn"
+              disabled={!canReset}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onResetToTrack();
+              }}
+              title="Reset to Middle of Road at 0 km/h (R)"
+            >
+              RESET (R)
             </button>
           )}
           <button type="button" className="action-btn pause-btn" onClick={onPause}>

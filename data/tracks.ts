@@ -1,6 +1,8 @@
 // Formula Racing 3D — Enhanced Circuit Definitions
 // Real-world circuit approximations with 3D elevation profile, banking, sector splits, and DRS zones.
 
+export const DEFAULT_TRACK_WIDTH = 14.0;
+
 export type Sector = {
   id: 1 | 2 | 3;
   name: string;
@@ -38,7 +40,7 @@ export const TRACKS: Track[] = [
     color: "#e63946",
     skyColor: "#94b8d7",
     groundColor: "#29462f",
-    width: 6.8,
+    width: 14.0,
     // Realistic Ardennes elevation: steep climb through Eau Rouge / Raidillon (Y increases), downhill into Pouhon
     points: [
       [0, 0, 0],          // Start / Finish straight
@@ -89,7 +91,7 @@ export const TRACKS: Track[] = [
     color: "#2a9d8f",
     skyColor: "#9ec5e8",
     groundColor: "#2f4f34",
-    width: 6.6,
+    width: 13.8,
     // Temple of speed: Long flat straights, gentle banking into Curva Grande and Parabolica
     points: [
       [0, 0, 0],          // Main straight
@@ -141,7 +143,7 @@ export const TRACKS: Track[] = [
     color: "#e76f51",
     skyColor: "#93b3d2",
     groundColor: "#335138",
-    width: 6.8,
+    width: 14.2,
     // High speed flowing curves (Copse, Maggotts, Becketts, Stowe)
     points: [
       [0, 0, 0],          // Hamilton Straight
@@ -189,7 +191,7 @@ export const TRACKS: Track[] = [
     color: "#f4a261",
     skyColor: "#8bb9e5",
     groundColor: "#394d3c",
-    width: 6.2,
+    width: 12.0,
     // Steep climb up Sainte Devote to Casino, drop to Grand Hotel Hairpin, Tunnel, and Chicane
     points: [
       [0, 0, 0],          // Start / Finish line (Grid)
@@ -239,7 +241,7 @@ export const TRACKS: Track[] = [
     color: "#e9c46a",
     skyColor: "#91c0e3",
     groundColor: "#2a422e",
-    width: 6.4,
+    width: 13.6,
     // Unique figure-8 layout: S-Curves, Dunlop, Degner, crossover bridge, 130R
     points: [
       [0, 0, 0],          // Main straight downhill

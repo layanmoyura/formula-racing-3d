@@ -3,6 +3,7 @@
 // Provides zero-allocation continuous queries and precomputed dense samples.
 
 import { Vector3 } from "@babylonjs/core";
+import { DEFAULT_TRACK_WIDTH } from "@/data/tracks";
 
 export interface SplineSample {
   u: number;
@@ -387,7 +388,7 @@ export class Spline3D {
     out.bankedSide.copyFrom(this._surfBankedSide);
 
     // Match BabylonTrackGenerator road / kerb / runoff elevation profile
-    const safeWidth = Number.isFinite(trackWidth) && trackWidth > 0 ? trackWidth : 6.8;
+    const safeWidth = Number.isFinite(trackWidth) && trackWidth > 0 ? trackWidth : DEFAULT_TRACK_WIDTH;
     const halfW = safeWidth * 0.5;
     const kerbW = 0.95;
     const runoffW = 3.0;

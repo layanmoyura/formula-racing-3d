@@ -3,7 +3,7 @@
 // Built natively for Babylon.js with zero Three.js dependencies and zero per-frame allocations.
 
 import { Vector3 } from "@babylonjs/core";
-import { Track } from "@/data/tracks";
+import { Track, DEFAULT_TRACK_WIDTH } from "@/data/tracks";
 import { Spline3D, RoadSurfaceSample } from "@/lib/math/Spline3D";
 
 function clamp(val: number, min: number, max: number): number {
@@ -227,6 +227,72 @@ export class VehiclePhysics {
     this.suspensionOffsets[1] = 0;
     this.suspensionOffsets[2] = 0;
     this.suspensionOffsets[3] = 0;
+  }
+
+  /**
+   * Repositions the vehicle to the road centerline at its current spline progress `currentT`,
+   * facing forward along the track at zero speed while preserving lap/race timers and penalties.
+   */
+  public resetToTrackCenter(track: Track, spline: Spline3D): TelemetryData {
+    const safeU = Number.isFinite(this.currentT)
+      ? Math.max(0, Math.min(0.999999, ((this.currentT % 1) + 1) % 1))
+      : 0;
+
+    spline.getPointAtToRef(safeU, this._splinePt);
+    spline.getTangentAtToRef(safeU, this._splineTangent);
+    spline.sampleRoadSurface(safeU, 0, track.width, this._centerSurface);
+
+    this.currentT = safeU;
+    this.signedLateralDistance = 0;
+    this.lateralDistance = 0;
+    this.onKerb = false;
+    this.offTrack = false;
+
+    this.position.set(
+      this._splinePt.x,
+      Number.isFinite(this._centerSurface.roadY) ? this._centerSurface.roadY : this._splinePt.y + 0.03,
+      this._splinePt.z
+    );
+
+    const nextHeading = Math.atan2(this._splineTangent.x, this._splineTangent.z);
+    this.heading = Number.isFinite(nextHeading) ? nextHeading : 0;
+    this.forward.set(Math.sin(this.heading), 0, Math.cos(this.heading)).normalize();
+    this.right.set(this.forward.z, 0, -this.forward.x).normalize();
+
+    if (this._centerSurface.tangent.lengthSquared() > 1e-6) {
+      this.surfaceForward.copyFrom(this._centerSurface.tangent).normalize();
+    } else {
+      this.surfaceForward.copyFrom(this.forward);
+    }
+    if (this._centerSurface.normal.lengthSquared() > 1e-6) {
+      this.surfaceNormal.copyFrom(this._centerSurface.normal).normalize();
+    } else {
+      this.surfaceNormal.set(0, 1, 0);
+    }
+
+    this.velocity.set(0, 0, 0);
+    this.speed = 0;
+    this.lateralVelocity = 0;
+    this.steerAngle = 0;
+    this.gear = 1;
+    this.rpm = 4000;
+    this.shiftCooldown = 0;
+    this.shiftCutTimer = 0;
+    this.isShifting = false;
+    this.pitch = 0;
+    this.roll = 0;
+    this.gForceLat = 0;
+    this.gForceLong = 0;
+    this.isLockup = false;
+    this.tireSlip = 0;
+    this.suspensionOffsets[0] = 0;
+    this.suspensionOffsets[1] = 0;
+    this.suspensionOffsets[2] = 0;
+    this.suspensionOffsets[3] = 0;
+
+    this.updateSector(track);
+    this.evaluateDRS(track, false);
+    return this.publishTelemetry();
   }
 
   public update(
@@ -499,6 +565,10 @@ export class VehiclePhysics {
     this.totalRaceTime += safeDt;
 
     // 15. Publish Telemetry Data (Reusing output object without heap allocations)
+    return this.publishTelemetry();
+  }
+
+  private publishTelemetry(): TelemetryData {
     const safeSpeedVal = Number.isFinite(this.speed) ? this.speed : 0;
     const safeRpmVal = Number.isFinite(this.rpm) ? this.rpm : 4000;
 
@@ -529,6 +599,18 @@ export class VehiclePhysics {
     return this._telemetryData;
   }
 
+  private updateSector(track: Track) {
+    const s1End = track.sectors?.[0]?.tEnd ?? 0.33;
+    const s2End = track.sectors?.[1]?.tEnd ?? 0.67;
+    if (this.currentT <= s1End) {
+      this.currentSector = 1;
+    } else if (this.currentT <= s2End) {
+      this.currentSector = 2;
+    } else {
+      this.currentSector = 3;
+    }
+  }
+
   private queryTrackPosition(spline: Spline3D, track: Track) {
     // Allocation-free query against identical Catmull-Rom spline
     const query = spline.queryClosest(
@@ -547,7 +629,7 @@ export class VehiclePhysics {
     // Road: [-halfW, +halfW]
     // Kerb: [halfW, halfW + kerbW]
     // Runoff: [halfW + kerbW, barrierOffset]
-    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : 6.8;
+    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : DEFAULT_TRACK_WIDTH;
     const halfW = safeTrackW * 0.5;
     const kerbW = 0.95;
 
@@ -555,15 +637,7 @@ export class VehiclePhysics {
     this.offTrack = this.lateralDistance > (halfW + kerbW);
 
     // Sector evaluation
-    const s1End = track.sectors?.[0]?.tEnd ?? 0.33;
-    const s2End = track.sectors?.[1]?.tEnd ?? 0.67;
-    if (this.currentT <= s1End) {
-      this.currentSector = 1;
-    } else if (this.currentT <= s2End) {
-      this.currentSector = 2;
-    } else {
-      this.currentSector = 3;
-    }
+    this.updateSector(track);
   }
 
   private evaluateDRS(track: Track, drsRequested: boolean) {
@@ -611,7 +685,7 @@ export class VehiclePhysics {
   }
 
   private resolveBarrierCollisions(track: Track, dt: number) {
-    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : 6.8;
+    const safeTrackW = Number.isFinite(track.width) && track.width > 0 ? track.width : DEFAULT_TRACK_WIDTH;
     const halfW = safeTrackW * 0.5;
     const kerbW = 0.95;
     const runoffW = 3.0;

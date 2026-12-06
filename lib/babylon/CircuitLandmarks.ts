@@ -727,7 +727,7 @@ function buildMonacoSurroundings(
   const tunLTop: Vector3[] = [];
   const tunRTop: Vector3[] = [];
   const tunRBot: Vector3[] = [];
-  const tunnelHalfW = halfW + 3.2;
+  const tunnelHalfW = halfW + 4.1;
   const tunnelCeiling = 5.4;
 
   for (let i = 0; i <= 36; i++) {

@@ -797,9 +797,14 @@ html, body {
   backdrop-filter: blur(8px);
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   background: #1f2937;
   border-color: #e10600;
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .action-btn.pause-btn {

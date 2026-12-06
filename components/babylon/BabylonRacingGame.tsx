@@ -155,6 +155,7 @@ export default function BabylonRacingGame({
   const [aiCars, setAiCars] = useState<AICarState[]>([]);
   const inputManager = useMemo(() => new InputManager(), []);
   const cameraJoltRef = useRef<number>(0);
+  const pendingCenterResetRef = useRef<boolean>(false);
   const collisionAlertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const collisionAlertIdRef = useRef<number>(0);
 
@@ -197,6 +198,17 @@ export default function BabylonRacingGame({
   const handleToggleCommentary = useCallback(() => {
     const enabled = raceCommentary.toggleMute();
     setIsCommentaryMuted(!enabled);
+  }, []);
+
+  const handleResetToTrack = useCallback(() => {
+    if (
+      isPausedRef.current ||
+      isFinishedRef.current ||
+      (countdownRef.current !== null && countdownRef.current > 0)
+    ) {
+      return;
+    }
+    pendingCenterResetRef.current = true;
   }, []);
 
   const handleSensitivityChange = useCallback((val: number) => {
@@ -250,12 +262,13 @@ export default function BabylonRacingGame({
     inputManager.onToggleCamera = handleToggleCamera;
     inputManager.onTogglePause = handleTogglePause;
     inputManager.onToggleMute = handleToggleAudio;
+    inputManager.onResetToTrack = handleResetToTrack;
     inputManager.init();
 
     return () => {
       inputManager.dispose();
     };
-  }, [inputManager, handleToggleCamera, handleTogglePause, handleToggleAudio]);
+  }, [inputManager, handleToggleCamera, handleTogglePause, handleToggleAudio, handleResetToTrack]);
 
   // Grand Prix 5-red-lights countdown start sequence
   useEffect(() => {
@@ -636,11 +649,15 @@ export default function BabylonRacingGame({
 
         if (!isPausedRef.current && !isFinishedRef.current) {
           const isRaceActive = countdownRef.current === null || countdownRef.current === 0;
+          const didCenterReset = isRaceActive && pendingCenterResetRef.current;
 
           // Unified Input Manager (Keyboard + Gamepad analog triggers and stick)
           let inputs = inputManager.getInputs(dt, isRaceActive);
 
-          if (isAutopilot) {
+          if (didCenterReset) {
+            pendingCenterResetRef.current = false;
+            cameraJoltRef.current = 0;
+          } else if (isAutopilot) {
             if (!isRaceActive) {
               autoInputs.throttle = 0;
               autoInputs.brake = 0;
@@ -712,8 +729,10 @@ export default function BabylonRacingGame({
             inputs = autoInputs;
           }
 
-          // Step Physics Engine
-          const tData = physicsRef.current.update(dt, inputs, track, spline);
+          // Step Physics Engine (or execute in-place centerline reset at zero speed)
+          const tData = didCenterReset
+            ? physicsRef.current.resetToTrackCenter(track, spline)
+            : physicsRef.current.update(dt, inputs, track, spline);
 
           // Step AI Simulation & Physical Car-to-Car Collision Resolution (before mesh sync)
           if (sessionMode === "grandprix") {
@@ -875,8 +894,13 @@ export default function BabylonRacingGame({
             camDesired.set(camX, camY, camZ);
             camTarget.set(px + Math.sin(heading) * 1.5, py + 0.95, pz + Math.cos(heading) * 1.5);
 
-            Vector3.LerpToRef(camera.position, camDesired, 1 - Math.exp(-9 * dt), camera.position);
-            Vector3.LerpToRef(camTargetCurrent, camTarget, 1 - Math.exp(-14 * dt), camTargetCurrent);
+            if (didCenterReset) {
+              camera.position.copyFrom(camDesired);
+              camTargetCurrent.copyFrom(camTarget);
+            } else {
+              Vector3.LerpToRef(camera.position, camDesired, 1 - Math.exp(-9 * dt), camera.position);
+              Vector3.LerpToRef(camTargetCurrent, camTarget, 1 - Math.exp(-14 * dt), camTargetCurrent);
+            }
             camera.upVector.set(0, 1, 0);
             camera.setTarget(camTargetCurrent);
 
@@ -1008,9 +1032,9 @@ export default function BabylonRacingGame({
             tData.speedMs
           );
 
-          // Throttled HUD Telemetry (Publish at ~13 Hz instead of 60 Hz)
+          // Throttled HUD Telemetry (Publish at ~13 Hz instead of 60 Hz, or immediately on reset)
           const now = performance.now();
-          if (now - lastTelemetryTimeRef.current >= 75) {
+          if (didCenterReset || now - lastTelemetryTimeRef.current >= 75) {
             lastTelemetryTimeRef.current = now;
             setTelemetry({ ...tData });
           }
@@ -1124,6 +1148,8 @@ export default function BabylonRacingGame({
         onToggleFullscreen={toggleFullscreen}
         collisionAlert={collisionAlert}
         impactFlashSeq={impactFlashSeq}
+        onResetToTrack={handleResetToTrack}
+        canReset={!isPaused && !isFinished && (countdown === null || countdown === 0)}
       />
 
       {/* Mobile & Tablet Touch / Tilt Controls */}
